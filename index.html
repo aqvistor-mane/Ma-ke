@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<meta name="claude:search" content="Открытка-анимация на чёрном фоне: бордовая роза из символов кода крутится и показывается сверху и сбоку, с дерзкой подписью.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&display=swap">
+<style>
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+body{box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;color:#f4e9ea;font:italic 500 30px "Cormorant Garamond",Georgia,serif;text-align:center}
+h1{font:inherit;margin:26px 16px 0;min-height:36px}
+canvas{flex:1;min-height:0;width:100%}
+nav{display:flex;justify-content:center;gap:28px;padding:10px 0 20px}
+button{font:italic 500 19px "Cormorant Garamond",Georgia,serif;color:#f4e9ea;opacity:.4;background:none;border:0;border-bottom:1px solid transparent}
+button[aria-pressed=true]{opacity:1;border-color:#e3122f}
+</style>
+<h1 id="h"></h1><canvas id="c"></canvas>
+
+<script>
+const TEXT="это он создатель хайпа";   // подпись
+const c=document.getElementById("c"), g=c.getContext("2d"), TAU=Math.PI*2, SYM="{}<>/;=()01#$";
+const off=document.createElement("canvas"), o=off.getContext("2d",{willReadFrequently:true});
+off.width=off.height=300;
+let start=performance.now();
+const rnd=i=>Math.abs(Math.sin(i*91.7)*43758.5)%1;
+
+const rose=[];                                   // бордовая роза: слои лепестков
+[[3,.28],[4,.42],[5,.57],[5,.72],[6,.88],[7,1.03]].forEach(([n,len],l)=>{
+  for(let k=0;k<n;k++) for(let u=0;u<=1;u+=.028) for(let v=-1;v<=1;v+=.04){
+    const phi=TAU*k/n+l*.9, w=len*.85*Math.sin(Math.PI*(.12+u*.72))**.6*(1-.18*u**6);
+    const r=len*u*(.62+l*.06), h=len*(.9-l*.13)*u**.7+.14*v*v*u-(l>2?.3*u**5:0)-l*.05, x=v*w*.8;
+    const edge=u>.93||Math.abs(v)>.93;
+    const L=edge?46+l:8+22*u+10*Math.max(0,Math.cos(phi-2.2))+v*4;
+    rose.push([r*Math.cos(phi)-x*Math.sin(phi), r*Math.sin(phi)+x*Math.cos(phi), h, `hsl(${344+l} ${edge?78:88}% ${L}%)`]);
+  }
+});
+
+// стебель, чашелистики и листья
+for(let u=0;u<1;u+=.008) for(let a=0;a<TAU;a+=.5)
+  rose.push([.045*Math.cos(a)+Math.sin(u*3)*.07, .045*Math.sin(a), -.05-u*1.5, `hsl(110 40% ${18+8*Math.cos(a-1)}%)`]);
+function leaf(phi,z0,len,wid,lift){
+  for(let u=0;u<=1;u+=.025) for(let v=-1;v<=1;v+=.08){
+    const r=u*len, x=v*wid*Math.sin(Math.PI*u)**.8;
+    rose.push([r*Math.cos(phi)-x*Math.sin(phi), r*Math.sin(phi)+x*Math.cos(phi), z0+lift*u-.25*u*u+.06*v*v, `hsl(125 42% ${Math.abs(v)<.09?34:17+10*u}%)`]);
+  }
+}
+for(let k=0;k<5;k++) leaf(k*TAU/5+.3,-.08,.62,.1,.1);
+leaf(.6,-.75,.75,.24,.35); leaf(3.7,-1.05,.7,.22,.35);
+
+function drawRose(t,grow,put){                   // крутится и наклоняется: сверху ↔ сбоку
+  const yaw=t*TAU/7, T=-.95-.5*Math.sin(t*TAU/14*2-1.2), s=(.35+.65*grow)*.9;
+  for(const [x,y,z,col] of rose){
+    const a=x*s, b=y*s, h=z*s+(1-grow)*Math.hypot(x,y)*.7;
+    const X=a*Math.cos(yaw)-b*Math.sin(yaw), y1=a*Math.sin(yaw)+b*Math.cos(yaw);
+    put(X, y1*Math.cos(T)+h*Math.sin(T)+.25*Math.sin(T), -y1*Math.sin(T)+h*Math.cos(T), col);
+  }
+}
+
+function frame(now){
+  const t=(now-start)/1000%14, d=Math.min(2,devicePixelRatio||1), W=c.clientWidth, H=c.clientHeight, T=now/1000;
+  if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+  g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H);
+  g.textAlign="center"; g.textBaseline="middle";
+  g.font="11px monospace";                        // фон: дождь из кода
+  for(let k=0;k<W/22;k++) for(let j=0;j<9;j++){
+    const y=(rnd(k)*H+T*(30+50*rnd(k+3))-j*14)%(H+140);
+    g.fillStyle=`rgba(190,20,55,${.3*(1-j/9)})`;
+    g.fillText(SYM[Math.floor(rnd(k*13+j+Math.floor(T*3))*SYM.length)],k*22+8,y);
+  }
+  for(let k=0;k<16;k++){                          // фон: падающие лепестки
+    const x=(rnd(k+7)*W+Math.sin(T+k)*30), y=(rnd(k+90)*H+T*(18+22*rnd(k)))%(H+20)-10;
+    g.fillStyle="rgba(150,8,38,.75)"; g.beginPath(); g.ellipse(x,y,7,3.5,T*.8+k,0,TAU); g.fill();
+  }
+  const grow=1-(1-Math.min(1,t/3))**3, gone=Math.max(0,t-11);
+  const S=Math.min(W*.44,H*.38), cell=4.5, buf=new Map();
+  drawRose(t,grow,(X,Y,Z,col)=>{
+    const i=Math.round(X*S/cell), j=Math.round(Y*S/cell), key=i*1000+j, old=buf.get(key);
+    if(!old||Z>old[2]) buf.set(key,[i,j,Z,col]);
+  });
+  g.font="bold 7px monospace"; g.globalAlpha=Math.max(0,1-gone/2.6);
+  for(const [i,j,,col] of buf.values()){
+    const n=rnd(i*31+j), x=W/2+i*cell+gone*gone*(10+70*n), y=H/2+j*cell+Math.sin(n*40)*gone*30;
+    g.fillStyle=col;
+    if(!gone){g.globalAlpha=.55; g.fillRect(x-2.3,y-2.3,4.6,4.6); g.globalAlpha=1;}
+    g.fillText(SYM[Math.abs(i*3+j*7)%SYM.length],x,y);
+  }
+  g.globalAlpha=1;
+  document.getElementById("h").textContent=TEXT.slice(0,Math.max(0,Math.floor((t-.6)*12)));
+  requestAnimationFrame(frame);
+}
+c.onclick=()=>start=performance.now();
+requestAnimationFrame(frame);
+</script>
